@@ -31,7 +31,8 @@ jobs:
 
       - name: Package extension files
         run: |
-          zip -r extension.zip \
+          # ZIP 用于 Chrome 应用商店上传；CRX 用于离线安装
+          zip -r "bikbok-v${{ steps.version.outputs.version }}.zip" \
             manifest.json \
             content.js \
             content.css \
@@ -42,12 +43,14 @@ jobs:
         id: build-crx
         uses: cardinalby/webext-buildtools-chrome-crx-action@v2
         with:
-          zipFilePath: extension.zip
+          zipFilePath: bikbok-v${{ steps.version.outputs.version }}.zip
           crxFilePath: bikbok-v${{ steps.version.outputs.version }}.crx
           privateKey: ${{ secrets.CRX_PRIVATE_KEY }}
 
-      - name: Upload CRX to release
+      - name: Upload ZIP and CRX to release
         uses: softprops/action-gh-release@v2
         with:
-          files: bikbok-v${{ steps.version.outputs.version }}.crx
+          files: |
+            bikbok-v${{ steps.version.outputs.version }}.zip
+            bikbok-v${{ steps.version.outputs.version }}.crx
           generate_release_notes: true
