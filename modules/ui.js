@@ -67,6 +67,8 @@
    * @returns {void}
    */
   api.updateUI = function (index) {
+    // 标题无效时（早期提取拿到统计文本 / 卡片尚未渲染）先尝试重新推断
+    if (api.refineVideoTitle) api.refineVideoTitle(index);
     const video = api.videos[index];
     if (!video) return;
     if (api.titleEl) api.titleEl.textContent = video.title;

@@ -39,7 +39,8 @@ state.js → extract.js → player.js → ui.js → input.js → content.js
 | 需求 | 位置 | 说明 |
 |------|------|------|
 | 视频提取逻辑 | `modules/extract.js` → `extractVideoCards()` | 从 DOM `a[href*="/video/BV"]` 提取 BV ID |
-| 标题推断 | `modules/extract.js` → `inferTitle()` | 5 级回退链: img[alt] → title → textContent → 卡片标题 → 父文本 → BV ID |
+| 标题推断 | `modules/extract.js` → `inferTitle()` | 回退链: 卡片标题元素(h3[title]) → img[alt] → a[title] → a.textContent → BV ID，全程用 `isJunkTitle()` 过滤「91.3万 8601 6:55」这类统计文本 |
+| 标题兜底修复 | `modules/extract.js` → `refineVideoTitle()` / `refineVideoTitles()` / `refineTitleFromIframe()` | 卡片异步渲染导致早期提取失败时，按 BV 号重新推断；仍失败则用视频页 `<title>` 兜底 |
 | 视频池 Refill | `modules/extract.js` → `ensureVideosAvailable()` | DOM 提取 + 换一换按钮，最多 3 次重试 |
 | 页面隐藏 / 恢复 | `content.js` → `hidePage()` / `showPage()` | 保存原始 `display` 值，恢复时正确还原 |
 | 全屏覆盖层 | `modules/ui.js` → `createOverlay()` | 三 iframe 槽位 + 标题/计数(已注释)/提示 |
@@ -62,6 +63,9 @@ state.js → extract.js → player.js → ui.js → input.js → content.js
 | `prevVideo()` | content.js | 导航 | 后退 + 触发前方预加载 |
 | `extractVideoCards()` | modules/extract.js | 提取 | DOM 提取 BV ID + 标题，Set 去重 |
 | `ensureVideosAvailable()` | modules/extract.js | 提取 | Refill 编排器 |
+| `isJunkTitle(text, bvid)` | modules/extract.js | 提取 | 过滤统计文本/BV 号等无效标题（防止标题栏显示「91.3万 8601 6:55」） |
+| `refineVideoTitle(index)` | modules/extract.js | 提取 | UI 更新前按 BV 号重新定位卡片推断标题 |
+| `refineTitleFromIframe(doc)` | modules/extract.js | 提取 | 标题仍无效时用视频页 `<title>` 兜底并刷新标题栏 |
 | `createOverlay()` | modules/ui.js | UI | 构建 #bikbok-overlay + 三 iframe 槽位 |
 | `updateUI()` | modules/ui.js | UI | 标题（计数已注释） |
 | `loadVideo(index)` | modules/player.js | 播放 | 核心加载器 |
@@ -172,7 +176,8 @@ state.js → extract.js → player.js → ui.js → input.js → content.js
 
 ## NOTES
 
-- B 站标题主要存储在 `<img alt="...">` 属性中，而非 `<a>` 标签的 `textContent` 中
+- B 站标题的权威来源是卡片标题元素 `<h3 class="bili-video-card__info--tit" title="...">` 的 `title` 属性（完整标题，`textContent` 可能被省略号截断），而非 `<img alt>` 或 `<a>` 的 `textContent`
+- 图片链接 `<a class="bili-video-card__image--link">` 内部包含播放量/弹幕数/时长浮层，其 `textContent` 形如 `91.3万 8601 6:55`；`img[alt]` 懒加载缺失时若不校验就会把它当成标题显示在左下角标题栏
 - `www.bilibili.com` 的 postMessage 原始来源需精确匹配（`===`，非 `startsWith`）
 - 若未找到推荐视频，覆盖层将显示消息但仍可通过 Escape 键关闭
 - 模块间通过 `state.navigation = { nextVideo, prevVideo, cleanup }` 注册表解决循环依赖

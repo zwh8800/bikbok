@@ -339,6 +339,40 @@
 
 ---
 
+### TC13: 左下角标题栏显示真实标题（而非卡片统计文本）
+
+**背景**: B 站卡片图片链接 `<a class="bili-video-card__image--link">` 内部包含播放量 / 弹幕数 / 时长浮层，
+`img[alt]` 懒加载缺失时，旧逻辑会把该链接的 `textContent`（形如 `91.3万 8601 6:55`）当成标题显示。
+
+**步骤**:
+1. 进入 TikTok 模式后按 `ArrowDown` 切换视频（标题会显示 3s 后渐隐）
+2. 立即 `evaluate_script`:
+```javascript
+() => {
+  const el = document.querySelector('#bikbok-overlay .bikbok-title');
+  const text = (el?.textContent || '').trim();
+  return {
+    titleText: text,
+    isStatsText: /^[\d.．,，:：%+\-万亿\s]+$/.test(text),   // 统计文本特征
+    isBvid: /^BV[0-9A-Za-z]+$/.test(text)
+  };
+}
+```
+
+**预期**:
+```json
+{ "titleText": "真实视频标题", "isStatsText": false, "isBvid": false }
+```
+
+**附加检查**（标题失效时的兜底链路）:
+```javascript
+() => window.__bikbok.videos.slice(0, 20).map(v => ({ bvid: v.bvid, title: v.title }))
+```
+- 每个 `title` 都不应匹配 `/^[\d.．,，:：%+\-万亿\s]+$/`（统计文本）
+- 每个 `title` 都不应等于自身的 `bvid`（卡片提取完全失败）
+
+---
+
 ## 完整验证流程（一键执行）
 
 AI 可依次执行以下步骤完成全部验证：

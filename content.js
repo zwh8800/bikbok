@@ -263,6 +263,8 @@
     // 步骤 1: 清空 seenBvids，重新播种当前视频
     $.seenBvids.clear();
     $.videos.forEach(function (v) { $.seenBvids.add(v.bvid); });
+    // 步骤 1.5: 修正无效标题（早期提取可能拿到卡片统计文本「91.3万 8601 6:55」）
+    $.refineVideoTitles();
     // 步骤 2: 初始化 refill / 重试 / 定时器状态
     $.refillPromise = null;
     $.refreshAttempts = 0;

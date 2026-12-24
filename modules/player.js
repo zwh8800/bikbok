@@ -345,6 +345,8 @@
       return;
     }
     var doc = activeIfr.contentDocument;
+    // 标题兜底：首页卡片提取失败时，用视频页 <title> 修正底部标题栏
+    api.refineTitleFromIframe(doc);
     // forwardKeys：需从 iframe 内 postMessage 转发到父窗口的按键
     // blockKeys：需阻止默认行为防止 B 站播放器冲突的按键（← → 不在内，保留快进快退）
     // 注意：此列表需与 activateSlot() 中的列表保持同步
